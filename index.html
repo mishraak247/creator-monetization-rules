@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creator Monetization Rules — which pay programs can you join?</title>
+<meta name="description" content="Effective-dated, source-cited eligibility rules for YouTube, Facebook, Instagram, X and TikTok creator pay programs. Offline, EN/HI/MR.">
+<style>
+:root{color-scheme:light dark;--bg:#f7f7f2;--ink:#0a0f1e;--teal:#0f766e;--orange:#e8750a;--card:#fff;--mut:#5b6472}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0f1e;--ink:#f7f7f2;--card:#141a2e;--mut:#a7b0c0}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:2rem;margin:.2em 0}.tag{color:var(--mut)}
+.stamp{display:inline-block;border:3px solid var(--orange);color:var(--orange);font-weight:800;padding:4px 10px;transform:rotate(-2deg);border-radius:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:20px 0}
+label{display:block;font-size:.85rem;color:var(--mut)}input,select{width:100%;padding:10px;border:1px solid var(--mut);border-radius:8px;background:var(--card);color:var(--ink);font-size:1rem}
+.card{background:var(--card);border:1px solid #8883;border-radius:12px;padding:14px 16px;margin:10px 0}
+.verdict{font-weight:800}.ELIGIBLE{color:var(--teal)}.NOT_YET{color:var(--orange)}
+button{background:var(--teal);color:#fff;border:0;padding:12px 22px;border-radius:8px;font-size:1rem;cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<p class="stamp" id="stamp">THE BAR DOUBLES 1 FEB 2027</p>
+<h1>Creator Monetization Rules</h1>
+<p class="tag">Which creator pay programs can you join — today, and after the bar moves? Rules are dated and sourced; a missing number is never guessed. Everything runs on your device.</p>
+<div class="grid">
+<div><label>Subscribers <input id="subscribers" type="number" value="1200"></label></div>
+<div><label>Watch hours (365 days) <input id="watchHours365" type="number" value="4500"></label></div>
+<div><label>Shorts views (90 days) <input id="shortsViews90" type="number" value="2000000"></label></div>
+<div><label>Followers <input id="followers" type="number" value="1200"></label></div>
+<div><label>Verified followers (X) <input id="verifiedFollowers" type="number" value="300"></label></div>
+<div><label>Verified impressions (90 days) <input id="impressions90" type="number" value="400000"></label></div>
+<div><label>Country <select id="country"><option>IN</option><option>US</option><option>GB</option><option>BR</option></select></label></div>
+<div><label>Evaluate as of <input id="asOf" type="date" value="2026-12-29"></label></div>
+</div>
+<button id="check">Check</button>
+<button id="flip" type="button">Time machine: 31 Jan → 1 Feb 2027</button>
+<section id="out" aria-live="polite"></section>
+<p><small>Source for YouTube rules: YouTube Help, “Changes to the YouTube Partner Program”, checked 29 Dec 2026. Other rules cite dated secondary sources in the dataset. Not affiliated with any platform. <a href="https://github.com/mishraak247/creator-monetization-rules">GitHub</a></small></p>
+</main>
+<script type="module">
+import { evaluate, nextRuleChange } from "./src/core.mjs";
+const $ = (id) => document.getElementById(id);
+const fields = ["subscribers","watchHours365","shortsViews90","followers","verifiedFollowers","impressions90"];
+function run() {
+  const metrics = {};
+  for (const f of fields) if ($(f).value !== "") metrics[f] = Number($(f).value);
+  const asOf = $("asOf").value, country = $("country").value;
+  const next = nextRuleChange({ asOf });
+  $("stamp").textContent = next ? `NEXT RULE CHANGE ${next.date} — ${next.daysAway} DAYS` : "NO RULE CHANGE SCHEDULED";
+  $("out").innerHTML = evaluate(metrics, { asOf, country })
+    .filter((r) => r.verdict !== "NOT_IN_EFFECT")
+    .map((r) => `<div class="card"><strong>${r.platform} — ${r.program}</strong><br>
+      <span class="verdict ${r.verdict}">${r.verdict.replaceAll("_"," ")}</span>
+      ${(r.checks||[]).filter(c=>c.status==="unmet").map(c=>`<br><small>needs ${c.missing.toLocaleString("en-IN")} more ${c.metric}</small>`).join("")}
+      ${r.note?`<br><small>${r.note}</small>`:""}</div>`).join("");
+}
+$("check").onclick = run;
+$("flip").onclick = () => { $("asOf").value = $("asOf").value < "2027-02-01" ? "2027-02-01" : "2027-01-31"; run(); };
+run();
+</script>
+</body>
+</html>
